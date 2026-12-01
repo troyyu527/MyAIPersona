@@ -58,21 +58,25 @@ function createOllamaLlm(cfg: Config): Llm {
 
 /** Workers AI through the binding (LangChain's ChatCloudflareWorkersAI only supports the REST API + API token). */
 function createWorkersAiLlm(cfg: Config, ai: AiBinding): Llm {
-  const inputs = (messages: ChatMessage[], options: LlmOptions, stream: boolean) => ({
+  // Gemma 4 thinks before answering by default; with a 60-token rewrite budget that would leave no answer.
+  const inputs = (model: string, messages: ChatMessage[], options: LlmOptions, stream: boolean) => ({
     messages,
     stream,
     max_tokens: options.maxTokens ?? cfg.maxAnswerTokens,
     temperature: options.temperature ?? cfg.temperature,
+    ...(/gemma-4/.test(model) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
   });
 
   return {
     async *stream(messages, options = {}) {
-      const body = await ai.run(options.model ?? cfg.chatModel, inputs(messages, options, true));
+      const model = options.model ?? cfg.chatModel;
+      const body = await ai.run(model, inputs(model, messages, options, true));
       if (!(body instanceof ReadableStream)) throw new Error("Workers AI did not return a stream");
       yield* textFromWorkersAiStream(body as ReadableStream<Uint8Array>);
     },
     async complete(messages, options = {}) {
-      const result = (await ai.run(options.model ?? cfg.chatModel, inputs(messages, options, false))) as WorkersAiResult;
+      const model = options.model ?? cfg.chatModel;
+      const result = (await ai.run(model, inputs(model, messages, options, false))) as WorkersAiResult;
       return result.response ?? result.choices?.[0]?.message?.content ?? "";
     },
   };

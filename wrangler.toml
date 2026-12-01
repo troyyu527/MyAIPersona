@@ -17,8 +17,9 @@ workers_dev = true
 AI_PROVIDER = "cloudflare"
 ALLOWED_ORIGINS = "https://troyyu527.github.io"
 CHAT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
-# Follow-up rewrite needs only a short query: the small, fast model (Step 5).
-REWRITE_MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8"
+# Follow-up rewrite needs only a short query: a small, fast model (Step 5). llama-3.1-8b-instruct-fp8 was retired by
+# Cloudflare on 2026-11-20 (HTTP 410, so follow-ups were searched unrewritten); Gemma 4 runs with thinking off.
+REWRITE_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 RATE_LIMIT_PER_HOUR = "20"
 # Workers AI bge scores ~0.04 higher than the local GGUF model: 0.55 keeps coverage and drops off-topic questions.
 THRESHOLD = "0.55"
